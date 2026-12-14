@@ -1,7 +1,6 @@
 package com.example.graderecordmanagement
 
 
-import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -62,175 +61,60 @@ class MainActivity : ComponentActivity() {
                     }
 
 
-                    val sharedPreferences = getSharedPreferences(
-                        "StudentData",
-                        Context.MODE_PRIVATE
-                    )
-
-
-                    val gson = Gson()
+                    val repository = remember {
+                        GradeDataRepository(applicationContext)
+                    }
 
 
                     // LOAD SAVED USERS
                     val users = remember {
-
-
-                        val savedUsers = sharedPreferences.getString(
-                            "users",
-                            null
-                        )
-
-
-                        if (savedUsers != null) {
-
-
-                            val type = object : TypeToken<List<User>>() {}.type
-
-
-                            val userList: List<User> =
-                                gson.fromJson(savedUsers, type)
-
-
-                            mutableStateListOf<User>().apply {
-
-
-                                addAll(userList)
-                            }
-
-
-                        } else {
-
-
-                            mutableStateListOf<User>()
+                        mutableStateListOf<User>().apply {
+                            addAll(repository.loadUsers())
                         }
                     }
 
 
                     // LOAD SAVED STUDENTS
                     val students: SnapshotStateList<Student> = remember {
-
-
-                        val savedData = sharedPreferences.getString(
-                            "students",
-                            null
-                        )
-
-
-                        if (savedData != null) {
-
-
-                            val type = object : TypeToken<List<Student>>() {}.type
-
-
-                            val savedStudents: List<Student> =
-                                gson.fromJson(savedData, type)
-
-
-                            mutableStateListOf<Student>().apply {
-
-
-                                addAll(savedStudents)
-                            }
-
-
-                        } else {
-
-
-                            mutableStateListOf<Student>()
+                        mutableStateListOf<Student>().apply {
+                            addAll(repository.loadStudents())
                         }
                     }
 
+                    // LOAD SAVED SUBJECTS
                     val subjects = remember {
-
-                        val savedSubjects = sharedPreferences.getString(
-                            "subjects",
-                            null
-                        )
-
-                        if (savedSubjects != null) {
-
-                            val type = object : TypeToken<List<Subject>>() {}.type
-
-                            val subjectList: List<Subject> =
-                                gson.fromJson(savedSubjects, type)
-
-                            mutableStateListOf<Subject>().apply {
-                                addAll(subjectList)
-                            }
-
-                        } else {
-
-                            mutableStateListOf<Subject>()
+                        mutableStateListOf<Subject>().apply {
+                            addAll(repository.loadSubjects())
                         }
                     }
 
+                    // LOAD SAVED GRADES
                     val grades = remember {
-
-                        val savedGrades = sharedPreferences.getString(
-                            "grades",
-                            null
-                        )
-
-                        if (savedGrades != null) {
-
-                            val type = object : TypeToken<List<Grade>>() {}.type
-
-                            val gradeList: List<Grade> =
-                                gson.fromJson(savedGrades, type)
-
-                            mutableStateListOf<Grade>().apply {
-                                addAll(gradeList)
-                            }
-
-                        } else {
-
-                            mutableStateListOf<Grade>()
+                        mutableStateListOf<Grade>().apply {
+                            addAll(repository.loadGrades())
                         }
                     }
 
 
                     // AUTO SAVE USERS
                     LaunchedEffect(users.size) {
-
-
-                        val userJson = gson.toJson(users)
-
-
-                        sharedPreferences.edit()
-                            .putString("users", userJson)
-                            .apply()
+                        repository.saveUsers(users.toList())
                     }
 
 
                     // AUTO SAVE STUDENTS
                     LaunchedEffect(students.size) {
-
-
-                        val json = gson.toJson(students)
-
-
-                        sharedPreferences.edit()
-                            .putString("students", json)
-                            .apply()
+                        repository.saveStudents(students.toList())
                     }
 
                     // AUTO SAVE SUBJECTS
                     LaunchedEffect(subjects.size) {
-
-                        val json = gson.toJson(subjects)
-
-                        sharedPreferences.edit()
-                            .putString("subjects", json)
-                            .apply()
+                        repository.saveSubjects(subjects.toList())
                     }
 
+                    // AUTO SAVE GRADES
                     LaunchedEffect(grades.toList()) {
-
-                        val json = gson.toJson(grades)
-
-                        sharedPreferences.edit()
-                            .putString("grades", json)
-                            .apply()
+                        repository.saveGrades(grades.toList())
                     }
 
 
