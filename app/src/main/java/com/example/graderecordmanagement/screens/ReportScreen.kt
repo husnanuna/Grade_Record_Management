@@ -1,5 +1,7 @@
+
 package com.example.graderecordmanagement.screens
 
+import com.example.graderecordmanagement.GradeCalculator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,13 +62,28 @@ fun ReportScreen(
         mutableStateOf(false)
     }
 
-    val filteredGrades = grades.filter {
+    val filteredStudents = grades.filter {
 
         it.studentID.contains(
             searchStudentID,
             ignoreCase = true
-        )
+        ) &&
+                (
+                        selectedSemester.isBlank() ||
+                                it.semester == selectedSemester
+                        )
+
+    }.distinctBy {
+        it.studentID
     }
+
+    val gradeDistribution = grades
+        .filter {
+            selectedSemester.isBlank() ||
+                    it.semester == selectedSemester
+        }
+        .groupingBy { it.grade }
+        .eachCount()
 
     var showLogoutDialog by remember {
         mutableStateOf(false)
@@ -310,11 +327,12 @@ fun ReportScreen(
 
                         onClick = {
                             if (
-                            searchStudentID.isNotBlank() &&
-                            selectedSemester.isNotBlank()
-                        ) {
-                            showExportDialog = true
-                        } },
+                                searchStudentID.isNotBlank() &&
+                                selectedSemester.isNotBlank()
+                            ) {
+                                showExportDialog = true
+                            }
+                        },
 
                         colors = ButtonDefaults.buttonColors(
                             containerColor = HotPink
@@ -445,6 +463,7 @@ fun ReportScreen(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
+                // REPORT TABLE
                 Row(
                     modifier = Modifier
                         .horizontalScroll(rememberScrollState())
@@ -473,7 +492,34 @@ fun ReportScreen(
                             ReportHeader("Status", 120.dp)
                         }
 
-                        filteredGrades.forEach { grade ->
+                        filteredStudents.forEach { student ->
+
+                            val studentSemesterGrades = grades.filter {
+                                it.studentID == student.studentID &&
+                                        (
+                                                selectedSemester.isBlank() ||
+                                                        it.semester == selectedSemester
+                                                )
+                            }
+
+                            val studentAllGrades = grades.filter {
+                                it.studentID == student.studentID
+                            }
+
+                            val gpa = GradeCalculator.calculateGPA(
+                                studentSemesterGrades,
+                                subjects
+                            )
+
+                            val cgpa = GradeCalculator.calculateGPA(
+                                studentAllGrades,
+                                subjects
+                            )
+
+                            val credits = GradeCalculator.calculateTotalCredits(
+                                studentSemesterGrades,
+                                subjects
+                            )
 
                             Row(
                                 modifier = Modifier
@@ -482,30 +528,71 @@ fun ReportScreen(
                             ) {
 
                                 ReportCell(
-                                    grade.studentName,
+                                    student.studentName,
                                     180.dp
                                 )
 
                                 ReportCell(
-                                    "3.85",
+                                    String.format("%.2f", gpa),
                                     80.dp
                                 )
 
                                 ReportCell(
-                                    "3.80",
+                                    String.format("%.2f", cgpa),
                                     80.dp
                                 )
 
                                 ReportCell(
-                                    "14",
+                                    String.format("%.1f", credits),
                                     100.dp
                                 )
 
                                 ReportCell(
-                                    "Excellent",
+                                    "N/A",
                                     120.dp
                                 )
                             }
+                        }
+                    }
+                } // END REPORT TABLE ROW
+
+                // GRADE DISTRIBUTION SUMMARY
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Color(0xFFFFD9E5),
+                            RoundedCornerShape(20.dp)
+                        )
+                        .padding(16.dp)
+                ) {
+
+                    Text(
+                        text = "Grade Distribution",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+
+                    val gradeOrder = listOf(
+                        "A", "A-", "B+", "B",
+                        "B-", "C+", "C", "D"
+                    )
+
+                    gradeOrder.forEach { grade ->
+
+                        val count = gradeDistribution[grade] ?: 0
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+
+                            Text(text = grade)
+
+                            Text(text = count.toString())
                         }
                     }
                 }
