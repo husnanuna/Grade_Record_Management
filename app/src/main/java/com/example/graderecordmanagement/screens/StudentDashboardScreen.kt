@@ -1,5 +1,6 @@
 package com.example.graderecordmanagement.screens
 
+import com.example.graderecordmanagement.GradeCalculator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +33,9 @@ fun StudentDashboardScreen(
     semester: String,
 
     grades: List<Grade>,
+
+    subjects: List<Subject>,
+
 
     onLogoutClick: () -> Unit
 ) {
@@ -79,29 +83,17 @@ fun StudentDashboardScreen(
         it.semester == selectedSemester
     }
 
-    val gpa = if (grades.isNotEmpty()) {
+    // GPA for selected semester
+    val gpa = GradeCalculator.calculateGPA(
+        filteredGrades,
+        subjects
+    )
 
-        grades.map {
-
-            when (it.grade) {
-
-                "A"  -> 4.00
-                "A-" -> 3.67
-                "B+" -> 3.33
-                "B"  -> 3.00
-                "B-" -> 2.67
-                "C+" -> 2.33
-                "C"  -> 2.00
-                "D"  -> 1.00
-                else -> 0.00
-            }
-
-        }.average()
-
-    } else {
-
-        0.0
-    }
+// CGPA across all semesters
+    val cgpa = GradeCalculator.calculateGPA(
+        grades,
+        subjects
+    )
 
 
     if (showLogoutDialog) {
@@ -354,7 +346,7 @@ fun StudentDashboardScreen(
 
                 DashboardMiniCard(
                     title = "CGPA:",
-                    value = String.format("%.2f", gpa),
+                    value = String.format("%.2f", cgpa),
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -437,7 +429,11 @@ fun StudentDashboardScreen(
                                 )
 
                                 StudentTableCell(
-                                    "3",
+                                    subjects.firstOrNull {
+                                        it.code == grade.subjectCode &&
+                                                it.semester == grade.semester &&
+                                                it.ownerEmail == grade.ownerEmail
+                                    }?.creditHour ?: "0",
                                     Modifier.weight(0.7f)
                                 )
                             }

@@ -525,6 +525,8 @@ class MainActivity : ComponentActivity() {
 
                                 grades = studentGrades,
 
+                                subjects = subjects,
+
                                 onLogoutClick = {
 
                                     currentUserEmail = ""
