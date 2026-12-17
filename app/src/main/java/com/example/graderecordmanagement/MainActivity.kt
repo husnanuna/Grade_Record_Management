@@ -1,6 +1,18 @@
 package com.example.graderecordmanagement
 
-
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Assessment
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -18,6 +30,10 @@ import com.example.graderecordmanagement.screens.*
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 
+data class BottomNavItem(
+    val title: String,
+    val screen: String
+)
 
 class MainActivity : ComponentActivity() {
 
@@ -43,6 +59,14 @@ class MainActivity : ComponentActivity() {
                     var currentScreen by remember {
                         mutableStateOf("login")
                     }
+
+                    val bottomNavItems = listOf(
+                        BottomNavItem("Dashboard", "dashboard"),
+                        BottomNavItem("Students", "students"),
+                        BottomNavItem("Subjects", "subjects"),
+                        BottomNavItem("Grades", "grades"),
+                        BottomNavItem("Reports", "reports")
+                    )
 
 
                     // CURRENT USER
@@ -133,8 +157,64 @@ class MainActivity : ComponentActivity() {
                         it.ownerEmail == currentUserEmail
                     }
 
+                    val showBottomBar = currentScreen in bottomNavItems.map { it.screen }
 
-                    when (currentScreen) {
+
+                    Scaffold(
+                        bottomBar = {
+                            if (showBottomBar) {
+                                NavigationBar {
+                                    bottomNavItems.forEach { item ->
+                                        NavigationBarItem(
+                                            selected = currentScreen == item.screen,
+                                            onClick = {
+                                                currentScreen = item.screen
+                                            },
+                                            icon = {
+                                                when (item.screen) {
+                                                    "dashboard" -> Icon(
+                                                        Icons.Filled.Dashboard,
+                                                        contentDescription = "Dashboard"
+                                                    )
+
+                                                    "students" -> Icon(
+                                                        Icons.Filled.People,
+                                                        contentDescription = "Students"
+                                                    )
+
+                                                    "subjects" -> Icon(
+                                                        Icons.Filled.Book,
+                                                        contentDescription = "Subjects"
+                                                    )
+
+                                                    "grades" -> Icon(
+                                                        Icons.Filled.School,
+                                                        contentDescription = "Grades"
+                                                    )
+
+                                                    "reports" -> Icon(
+                                                        Icons.Filled.Assessment,
+                                                        contentDescription = "Reports"
+                                                    )
+                                                }
+                                            },
+                                            label = {
+                                                Text(item.title)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    ) { innerPadding ->
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+
+                            when (currentScreen) {
 
                         "forgotPassword" -> {
 
@@ -158,7 +238,7 @@ class MainActivity : ComponentActivity() {
                                     if (user != null) {
 
                                         Toast.makeText(
-                                            this,
+                                            this@MainActivity,
                                             "Password: ${user.password}",
                                             Toast.LENGTH_LONG
                                         ).show()
@@ -166,7 +246,7 @@ class MainActivity : ComponentActivity() {
                                     } else {
 
                                         Toast.makeText(
-                                            this,
+                                            this@MainActivity,
                                             "Email not found!",
                                             Toast.LENGTH_LONG
                                         ).show()
@@ -201,7 +281,7 @@ class MainActivity : ComponentActivity() {
 
 
                                             Toast.makeText(
-                                                this,
+                                                this@MainActivity,
                                                 "Wrong role selected!",
                                                 Toast.LENGTH_LONG
                                             ).show()
@@ -216,7 +296,7 @@ class MainActivity : ComponentActivity() {
 
 
                                             Toast.makeText(
-                                                this,
+                                                this@MainActivity,
                                                 "Logged in as ${user.role}!",
                                                 Toast.LENGTH_SHORT
                                             ).show()
@@ -237,9 +317,8 @@ class MainActivity : ComponentActivity() {
 
                                     } else {
 
-
                                         Toast.makeText(
-                                            this,
+                                            this@MainActivity,
                                             "Invalid email or password!",
                                             Toast.LENGTH_LONG
                                         ).show()
@@ -289,7 +368,7 @@ class MainActivity : ComponentActivity() {
 
 
                                         Toast.makeText(
-                                            this,
+                                            this@MainActivity,
                                             "Email already registered!",
                                             Toast.LENGTH_LONG
                                         ).show()
@@ -331,7 +410,7 @@ class MainActivity : ComponentActivity() {
                                         }
 
                                         Toast.makeText(
-                                            this,
+                                            this@MainActivity,
                                             "Account Created Successfully!",
                                             Toast.LENGTH_SHORT
                                         ).show()
@@ -498,48 +577,41 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        "studentDashboard" -> {
 
-                            val currentStudent = students.find {
+                                "studentDashboard" -> {
 
-                                it.email == currentUserEmail
-                            }
+                                    val currentStudent = students.find {
+                                        it.email == currentUserEmail
+                                    }
 
-                            val studentGrades = grades.filter {
+                                    val studentGrades = grades.filter {
+                                        it.studentID == currentStudent?.id
+                                    }
 
-                                it.studentID == currentStudent?.id
+                                    StudentDashboardScreen(
+                                        studentName = currentUserName,
+                                        studentEmail = currentUserEmail,
+                                        studentID = currentStudent?.id ?: "",
+                                        course = currentStudent?.course ?: "",
+                                        semester = currentStudent?.semester ?: "",
+                                        grades = studentGrades,
+                                        subjects = subjects,
 
-                            }
+                                        onLogoutClick = {
+                                            currentUserEmail = ""
+                                            currentUserName = ""
+                                            currentUserRole = ""
 
-                            StudentDashboardScreen(
-
-                                studentName = currentUserName,
-
-                                studentEmail = currentUserEmail,
-
-                                studentID = currentStudent?.id ?: "",
-
-                                course = currentStudent?.course ?: "",
-
-                                semester = currentStudent?.semester ?: "",
-
-                                grades = studentGrades,
-
-                                subjects = subjects,
-
-                                onLogoutClick = {
-
-                                    currentUserEmail = ""
-                                    currentUserName = ""
-                                    currentUserRole = ""
-
-                                    currentScreen = "login"
+                                            currentScreen = "login"
+                                        }
+                                    )
                                 }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
+                            } // closes when
+                        } // closes Box
+                    } // closes Scaffold
+
+                } // closes Surface
+            } // closes MaterialTheme
+        } // closes setContent
+    } // closes onCreate
+} // closes MainActivity
